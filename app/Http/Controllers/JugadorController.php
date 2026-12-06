@@ -2,58 +2,66 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Resources\JugadorResource;
 use App\Models\Jugador;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Validation\Rule;
 
 class JugadorController extends Controller
 {
-    public static function insertarJugador(Request $request){
-        
-        $jugador = new Jugador;
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        abort_unless($request->user()->esAdmin(), 403, 'Solo un administrador puede ver todos los jugadores.');
 
-        $jugador->id = $request->get('id');
-        $jugador->nombre = $request->get('nombre');
-        $jugador->password = $request->get('password');
-        $jugador->rol = $request->get('rol');
-
-        $mensaje = "Jugador insertado";
-
-        try {
-            $jugador->save();
-        } catch (\Exception $e) {
-            $mensaje = "No se ha podido insertar el jugador";
-        }
-        return response()->json(['mens' => $mensaje], 200);
+        return JugadorResource::collection(Jugador::orderBy('nombre')->get());
     }
 
+    public function show(Request $request, Jugador $jugador): JugadorResource
+    {
+        $this->permitirAPropioOAdmin($request, $jugador);
 
-    public function listaJugadores(){
-        $jugadores = Jugador::all();
-        return response()->json($jugadores, 200);
+        return new JugadorResource($jugador);
     }
 
-    public function encontrarJugador($id){
-        $jugador = Jugador::find($id);
+    public function update(Request $request, Jugador $jugador): JugadorResource
+    {
+        $this->permitirAPropioOAdmin($request, $jugador);
 
-        if ($jugador == null){
-            return response()->json("No existe el jugador que se busca.", 400);
-        }else{
-            return response()->json($jugador, 200);
+        $datos = $request->validate([
+            'nombre' => ['sometimes', 'string', 'min:3', 'max:30', Rule::unique('jugadores', 'nombre')->ignore($jugador->id)],
+            'password' => ['sometimes', 'string', 'min:6', 'max:100'],
+            'rol' => ['sometimes', Rule::in([Jugador::ROL_JUGADOR, Jugador::ROL_ADMIN])],
+        ]);
+
+        if (isset($datos['rol']) && ! $request->user()->esAdmin()) {
+            abort(403, 'Solo un administrador puede cambiar el rol.');
         }
+
+        $jugador->update($datos);
+
+        return new JugadorResource($jugador);
     }
 
-    public function eliminarJugador($id){
-        $jugador = Jugador::find($id);
-    
-        if ($jugador == null){
-            return response()->json("No existe el jugador que se desea eliminar.", 404);
-        } else {
-            try{
-                $jugador->delete();
-                return response()->json("Jugador eliminado", 200);
-            } catch (\Exception $e) {
-                return response()->json("No se ha podido eliminar el jugador deseado", 500);
-            }
-        }
+    public function destroy(Request $request, Jugador $jugador): JsonResponse
+    {
+        $this->permitirAPropioOAdmin($request, $jugador);
+
+        $jugador->tokens()->delete();
+        $jugador->delete();
+
+        return response()->json(['mensaje' => 'Jugador eliminado.']);
+    }
+
+    private function permitirAPropioOAdmin(Request $request, Jugador $jugador): void
+    {
+        $usuario = $request->user();
+
+        abort_unless(
+            $usuario->esAdmin() || $usuario->is($jugador),
+            403,
+            'No tienes permiso para esta acción.'
+        );
     }
 }
