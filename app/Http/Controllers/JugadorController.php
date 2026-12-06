@@ -22,7 +22,7 @@ class JugadorController extends Controller
     {
         $this->permitirAPropioOAdmin($request, $jugador);
 
-        return new JugadorResource($jugador);
+        return new JugadorResource($jugador->conEstadisticas());
     }
 
     public function update(Request $request, Jugador $jugador): JugadorResource
