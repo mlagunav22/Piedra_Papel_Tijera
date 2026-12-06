@@ -1,44 +1,30 @@
 <?php
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\JugadorController;
-use App\Http\Controllers\JuegoController;
 use App\Http\Controllers\MovimientoController;
+use App\Http\Controllers\PartidaController;
+use App\Http\Controllers\RankingController;
+use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider and all of them will
-| be assigned to the "api" middleware group. Make something great!
-|
-*/
+Route::post('/registro', [AuthController::class, 'registro']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
-/* Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
-    return $request->user();
-}); */
+Route::get('/movimientos', [MovimientoController::class, 'index']);
+Route::get('/ranking', [RankingController::class, 'index']);
 
-// Rutas de Jugador
-Route::get('/jugadores', [JugadorController::class, 'listaJugadores']);
-Route::get('/jugadores/{id}', [JugadorController::class, 'encontrarJugador']);
-Route::post('/jugadores', [JugadorController::class, 'insertarJugador']);
-Route::delete('/jugadores/{id}', [JugadorController::class, 'eliminarJugador']);
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/perfil', [AuthController::class, 'perfil']);
 
-// Rutas de Juego
-Route::post('/juegos', [JuegoController::class, 'iniciarJuego']);
-Route::post('/juegos/movimientos', [JuegoController::class, 'hacerMovimiento']);
-Route::get('/juegos/ganador', [JuegoController::class, 'determinarGanador']);
+    Route::get('/jugadores', [JugadorController::class, 'index']);
+    Route::get('/jugadores/{jugador}', [JugadorController::class, 'show']);
+    Route::put('/jugadores/{jugador}', [JugadorController::class, 'update']);
+    Route::delete('/jugadores/{jugador}', [JugadorController::class, 'destroy']);
 
-// Rutas de Movimiento
-Route::get('/movimientos', function (){ 
-    $movimientos = ['piedra', 'papel', 'tijera'];
-    return response()->json($movimientos, 200);
-});
-
-//Middleware
-Route::middleware('auth.jugador')->group(function () {
-    Route::get('/perfil', [JugadorController::class, 'mostrarPerfil']);
+    Route::get('/partidas', [PartidaController::class, 'index']);
+    Route::post('/partidas', [PartidaController::class, 'store']);
+    Route::get('/partidas/{partida}', [PartidaController::class, 'show']);
+    Route::post('/partidas/{partida}/movimientos', [PartidaController::class, 'jugar']);
+    Route::get('/partidas/{partida}/ganador', [PartidaController::class, 'ganador']);
 });

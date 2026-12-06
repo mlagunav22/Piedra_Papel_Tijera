@@ -6,25 +6,20 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::create('jugador', function (Blueprint $table) {
+        Schema::create('rondas', function (Blueprint $table) {
             $table->id();
-            $table->string('nombre');
-            $table->string('password');
-            $table->string('rol');
+            $table->foreignId('partida_id')->constrained('partidas')->cascadeOnDelete();
+            $table->string('movimiento_jugador');
+            $table->string('movimiento_maquina');
+            $table->string('resultado');
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('jugador');
+        Schema::dropIfExists('rondas');
     }
 };

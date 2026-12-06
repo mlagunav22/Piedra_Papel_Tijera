@@ -1,207 +1,154 @@
-# Proyecto de Piedra, Papel o Tijera con Laravel
+# Piedra, papel o tijera
 
-## Introducción
+API REST para jugar a piedra, papel o tijera contra la máquina. Cada jugador tiene su cuenta, juega partidas al mejor de varias rondas y compite en un ranking.
 
-Este proyecto consiste en una API desarrollada en PHP utilizando el framework Laravel para el juego de Piedra, Papel o Tijera. La API te permite jugar el juego de Piedra, Papel y Tijera contra la máquina.
+![PHP](https://img.shields.io/badge/PHP-8.1+-777bb4?logo=php&logoColor=white)
+![Laravel](https://img.shields.io/badge/Laravel-10-ff2d20?logo=laravel&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-Eloquent-4479a1?logo=mysql&logoColor=white)
+![Tests](https://github.com/mlagunav22/piedra_papel_tijera/actions/workflows/tests.yml/badge.svg)
 
-La API implementa la lógica básica de Piedra, Papel y Tijera.
-- Piedra gana contra Tijera.
-- Tijera gana contra Papel.
-- Papel gana contra Piedra.
+## Cómo se juega
 
-Cuando se realiza un movimiento, la máquina también realiza su movimiento de forma aleatoria.
+1. Te registras y recibes un token.
+2. Creas una partida eligiendo cuántas rondas: al mejor de 1, 3, 5 o 7.
+3. En cada ronda envías tu movimiento y la máquina elige el suyo al azar.
+4. Piedra vence a tijera, tijera vence a papel y papel vence a piedra. Si coinciden, la ronda es un empate y no cuenta.
+5. Gana quien primero consigue la mayoría de rondas (2 en una partida al mejor de 3).
 
-## Protección de Rutas
-REVISIÓN
-La API utiliza un Middleware para verificar la autenticación del usuario antes de acceder a ciertas rutas.
+## Instalación
 
-## Tecnologías Utilizadas
+Requisitos: PHP 8.1 o superior, Composer y MySQL.
 
-- PHP 7.4
-- Laravel 8
-- Composer (para la gestión de dependencias)
+```bash
+git clone https://github.com/mlagunav22/piedra_papel_tijera.git
+cd piedra_papel_tijera
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Estructura de la Base de Datos
+Crea una base de datos vacía, pon sus datos en `.env` (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`) y ejecuta:
 
-El proyecto utiliza una base de datos MySQL con las siguientes tablas:
+```bash
+php artisan migrate --seed
+php artisan serve
+```
 
-- `jugadores`: Almacena la información de los jugadores, incluyendo su nombre, puntuación y otros detalles.
-- `juegos`: Registra la información de cada juego, incluyendo los jugadores involucrados y el resultado.
-- `movimientos`: Contiene los tipos de movimientos posibles en el juego (piedra, papel o tijera).
+La API queda en `http://localhost:8000/api`.
 
-## Funcionalidades Implementadas
+El seeder crea dos cuentas para desarrollo: `admin` (contraseña `admin1234`, administrador) y `ana` (contraseña `ana12345`). Cámbialas si despliegas la aplicación.
 
-El proyecto incluye las siguientes características:
+## Pruebas
 
-- Inicio de Juegos
-- Realización de Movimientos
-- Determinación de Ganadores
-- Listado de Jugadores
-- Listado de Movimientos
-- Eliminación de Jugadores
+```bash
+php artisan test
+```
 
-## Cómo Ejecutar el Proyecto
+Las pruebas usan SQLite en memoria, así que no necesitan MySQL.
 
-1. Clona el repositorio: `git clone https://github.com/demon-for-arcangel/Piedra_papel_tijera.git`
-2. Instala las dependencias: `composer install`
-3. Actualizar el proyecto para tener todos los archivos necesarios: `composer update`
-4. Copia el archivo de configuración de entorno: `cp .env.example .env`
-5. Configura tu base de datos en el archivo `.env`
-6. Ejecuta las migraciones: `php artisan migrate`
-7. Inicia el servidor: `php artisan serve`
+## Autenticación
 
-# Uso de la API
+Los endpoints protegidos usan un token de [Laravel Sanctum](https://laravel.com/docs/10.x/sanctum). Se obtiene en `/api/registro` o `/api/login` y se envía en cada petición:
 
-## Jugadores
+```
+Authorization: Bearer <token>
+```
 
-- **Listar Jugadores**
-  - Método: GET
-  - Ruta: `/api/jugadores`
-  - Descripción: Obtiene una lista de todos los jugadores registrados.
-  - Ejemplo de respuesta JSON.
-  ```json
-    [
-        {
-            "id": 1,
-            "nombre": "Jugador1",
-            "partidasJugadas": 10,
-            "partidasGanadas": 5,
-            "rol": "jugador"
-        },
-        {
-            "id": 2,
-            "nombre": "Jugador2",
-            "partidasJugadas": 8,
-            "partidasGanadas": 3,
-            "rol": "jugador"
-        }
-        {
+Todas las respuestas son JSON.
 
-        }
+## Endpoints
+
+### Públicos
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/registro` | Crea una cuenta. Campos: `nombre` (3 a 30 caracteres, único) y `password` (mínimo 6). Devuelve el jugador y su token. |
+| `POST` | `/api/login` | Inicia sesión con `nombre` y `password`. Devuelve el jugador y un token. |
+| `GET` | `/api/movimientos` | Lista los movimientos y a cuál vence cada uno. |
+| `GET` | `/api/ranking` | Los 10 mejores jugadores por partidas ganadas. |
+
+### Con sesión iniciada
+
+| Método | Ruta | Descripción |
+| --- | --- | --- |
+| `POST` | `/api/logout` | Cierra la sesión y anula el token. |
+| `GET` | `/api/perfil` | Tus datos y estadísticas (`partidas_jugadas`, `partidas_ganadas`). |
+| `POST` | `/api/partidas` | Crea una partida. Campo opcional `mejor_de`: 1, 3, 5 o 7 (por defecto 3). |
+| `GET` | `/api/partidas` | Lista tus partidas, de la más reciente a la más antigua. |
+| `GET` | `/api/partidas/{id}` | Detalle de una partida con todas sus rondas. |
+| `POST` | `/api/partidas/{id}/movimientos` | Juega una ronda. Campo: `movimiento` (`piedra`, `papel` o `tijera`). |
+| `GET` | `/api/partidas/{id}/ganador` | Indica si la partida ha terminado y quién ha ganado. |
+
+### Gestión de jugadores
+
+| Método | Ruta | Quién puede |
+| --- | --- | --- |
+| `GET` | `/api/jugadores` | Solo administradores. |
+| `GET` | `/api/jugadores/{id}` | El propio jugador o un administrador. |
+| `PUT` | `/api/jugadores/{id}` | El propio jugador o un administrador. Admite `nombre`, `password` y `rol`; solo un administrador puede cambiar el rol. |
+| `DELETE` | `/api/jugadores/{id}` | El propio jugador o un administrador. Borra también sus partidas. |
+
+Una partida solo la juega su dueño; los administradores pueden consultarla pero no jugarla.
+
+## Ejemplo
+
+```bash
+# Registro
+curl -X POST http://localhost:8000/api/registro \
+  -d nombre=lucia -d password=clave123
+
+# Nueva partida al mejor de 3 (usa el token recibido)
+curl -X POST http://localhost:8000/api/partidas \
+  -H "Authorization: Bearer <token>" -d mejor_de=3
+
+# Jugar una ronda en la partida 1
+curl -X POST http://localhost:8000/api/partidas/1/movimientos \
+  -H "Authorization: Bearer <token>" -d movimiento=piedra
+```
+
+Respuesta de la ronda:
+
+```json
+{
+  "ronda": { "jugador": "piedra", "maquina": "tijera", "resultado": "jugador" },
+  "partida": {
+    "id": 1,
+    "mejor_de": 3,
+    "estado": "en_curso",
+    "ganador": null,
+    "marcador": { "jugador": 1, "maquina": 0 },
+    "rondas": [
+      { "jugador": "piedra", "maquina": "tijera", "resultado": "jugador" }
     ]
-  ```
+  }
+}
+```
 
-- **Obtener Jugador por ID**
-  - Método: GET
-  - Ruta: `/api/jugadores/{id}`
-  - Descripción: Obtiene información detallada de un jugador específico según su ID.
-  - Ejemplo de respuesta JSON.
-  ```json
-    {
-        "id": 1,
-        "nombre": "Jugador1",
-        "partidasJugadas": 10,
-        "partidasGanadas": 5,
-        "rol": "jugador"
-    }
-  ```
+Cuando alguien alcanza la mayoría de rondas, `estado` pasa a `finalizada` y `ganador` vale `jugador` o `maquina`. Jugar en una partida terminada devuelve `409`.
 
-- **Registrar Nuevo Jugador**
-  - Método: POST
-  - Ruta: `/api/jugadores`
-  - Descripción: Registra un nuevo jugador en la base de datos.
-  - Campos Requeridos: `nombre`, `password`, `rol`.
-  - Ejemplo de cuerpo de la solicitud JSON.
-  ```json
-    {
-        "nombre": "NuevoJugador",
-        "password": "ejemplo",
-        "rol": "jugador"
-    }
-  ```
+## Códigos de error
 
-- **Actualizar Jugador**
-  - Método: PUT
-  - Ruta `/api/jugadores/{id}`
-  - Descripción: Actualiza la información de un jugador.
-  - Campos Requeridos: `nombre`, `password`, `rol`. 
+| Código | Cuándo |
+| --- | --- |
+| `401` | Falta el token o el inicio de sesión es incorrecto. |
+| `403` | No tienes permiso sobre ese jugador o esa partida. |
+| `404` | El recurso no existe. |
+| `409` | La partida ya ha terminado. |
+| `422` | Los datos enviados no son válidos; la respuesta indica qué campo falla. |
 
-- **Eliminar Jugador**
-  - Método: DELETE
-  - Ruta: `/api/jugadores/{id}`
-  - Descripción: Elimina un jugador según su ID.
-  - No se requiere un cuerpo de solicitud JSON para esta acción. Tampoco nos dará una respuesta
+## Estructura
 
-## Juegos
+```
+app/
+├── Enums/         Movimiento y Resultado, con las reglas del juego
+├── Http/          Controladores, recursos JSON y middleware
+├── Models/        Jugador, Partida y Ronda
+└── Services/      Maquina, que elige su movimiento al azar
+database/          Migraciones, factories y seeder
+routes/api.php     Rutas de la API
+tests/             Pruebas unitarias y de la API
+```
 
-- **Iniciar Juego**
-  - Método: POST
-  - Ruta: `/api/juegos`
-  - Descripción: Inicia un nuevo juego.
-  - Ejemplo de respuesta JSON.
-  ```json
-    {
-        "id": 1,
-        "jugador1_id": 1,
-        "jugador2_id": 2,
-        "ganador_id": null,
-        "created_at": "2023-11-05T12:34:56.000000Z",
-        "updated_at": "2023-11-05T12:34:56.000000Z"
-    }
-  ```
+## Licencia
 
-- **Hacer Movimiento**
-  - Método: POST
-  - Ruta: `/api/juegos/movimientos`
-  - Descripción: Realiza un movimiento (piedra, papel o tijera) en un juego existente.
-  - Campos Requeridos: `jugador_id`, `movimiento` (piedra, papel o tijera).
-  - Ejemplo de cuerpo de la solicitud JSON.
-  ```json
-    {
-        "jugador_id": 1,
-        "movimiento": "papel"
-    }
-  ```
-  - Ejemplo de respuesta JSON.
-  ```json
-    {
-        "id": 1,
-        "juego_id": 1,
-        "jugador_id": 1,
-        "movimiento": "papel",
-        "created_at": "2023-11-05T13:45:12.000000Z",
-        "updated_at": "2023-11-05T13:45:12.000000Z"
-    }
-  ```
-
-- **Determinar Ganador**
-  - Método: GET
-  - Ruta: `/api/juegos/{id}/ganador`
-  - Descripción: Determina el ganador de un juego específico según los movimientos realizados.
-    - Ejemplo de respuesta JSON cuando el juego aun no tiene ganador.
-  ```json
-    {
-        "mensaje": "El juego aún no tiene un ganador"
-    }
-  ```
-  - Ejemplo de respuesta JSON cuando hay un ganador.
-  ```json
-    {
-        "ganador_id": 1,
-        "mensaje": "El Jugador 1 ha ganado el juego"
-    }
-  ```
-
-## Movimientos
-
-- **Listar Movimientos**
-  - Método: GET
-  - Ruta: `/api/movimientos`
-  - Descripción: Obtiene una lista de todos los movimientos disponibles (piedra, papel o tijera).
-  - Ejemplo de respuesta JSON.
-  ```json
-    [
-        {
-            "id": 1,
-            "nombre": "piedra"
-        },
-        {
-            "id": 2,
-            "nombre": "papel"
-        },
-        {
-            "id": 3,
-            "nombre": "tijera"
-        }
-    ]
-    ```
+MIT.
