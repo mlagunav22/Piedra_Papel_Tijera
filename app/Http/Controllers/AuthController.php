@@ -58,6 +58,6 @@ class AuthController extends Controller
 
     public function perfil(Request $request): JsonResource
     {
-        return new JugadorResource($request->user());
+        return new JugadorResource($request->user()->conEstadisticas());
     }
 }

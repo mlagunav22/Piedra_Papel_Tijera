@@ -13,6 +13,8 @@ class JugadorResource extends JsonResource
             'id' => $this->id,
             'nombre' => $this->nombre,
             'rol' => $this->rol,
+            'partidas_jugadas' => $this->when(isset($this->partidas_jugadas), fn () => (int) $this->partidas_jugadas),
+            'partidas_ganadas' => $this->when(isset($this->partidas_ganadas), fn () => (int) $this->partidas_ganadas),
             'creado' => $this->created_at?->toIso8601String(),
         ];
     }
